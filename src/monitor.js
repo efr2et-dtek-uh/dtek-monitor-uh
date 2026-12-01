@@ -97,6 +97,29 @@ function formatDateRange(start_date, end_date) {
     return `${start.time} ${start.day}.${start.month}.${start.year} - ${end.time} ${end.day}.${end.month}.${end.year}`
 }
 
+function formatDateRelate(full_date, relate_date) {
+    const parse = str => {
+        const [time, date] = str.split(' ')
+        const [day, month, year] = date.split('.')
+        return { time, day, month, year }
+    };
+
+    const full_obj = parse(full_date)
+    const relate_obj = parse(relate_date)
+
+    if (full_obj.day === relate_obj.day &&
+        full_obj.month === relate_obj.month &&
+        full_obj.year === relate_obj.year) {
+        return `${full_obj.time}`
+    }
+
+    if (full_obj.year === relate_obj.year) {
+        return `${full_obj.time} ${full_obj.day}.${full_obj.month}`
+    }
+
+    return `${full_obj.time} ${full_obj.day}.${full_obj.month}.${full_obj.year}`
+}
+
 function checkIsOutage(info) {
   console.log("🌀 Checking power outage...")
 
@@ -165,15 +188,18 @@ function generateShortOutageMessage(info) {
 
   const { sub_type, start_date, end_date } = info?.data?.[HOUSE] || {}
   const { updateTimestamp } = info || {}
-
   const reason = capitalize(sub_type)
+  
+  const currentTimestamp = getCurrentTime()
   const range_date = formatDateRange(start_date, end_date)
+  const dtek_date = formatDateRelate(updateTimestamp, currentTimestamp)
+  const current_date = formatDateRelate(currentTimestamp, currentTimestamp)
 
   return {
     text: [
       `⚠️ <b>${reason}.</b>`,
       `🕚 <i>Орієнтовний час: ${range_date}</i>`,
-      `🔄 <i>ДТЕК: ${updateTimestamp}</i> / 💬 <i>Бот: ${getCurrentTime()}</i>`
+      `🔄 <i>ДТЕК: ${dtek_date}</i> / 💬 <i>Бот: ${current_date}</i>`
     ].join("\n"),
     start_date: start_date,
     end_date: end_date,
@@ -219,13 +245,18 @@ function generateShortCancelMessage(info, lastMessage) {
     const start_date = lastMessage?.start_date
     const end_date = lastMessage?.end_date
     const reason = capitalize(lastMessage?.reason)
+    
+    const currentTimestamp = getCurrentTime()
     const range_date = formatDateRange(start_date, end_date)
+    const dtek_date = formatDateRelate(updateTimestamp, currentTimestamp)
+    const current_date = formatDateRelate(currentTimestamp, currentTimestamp)
+    
   
     return {
       text: [
       	`<s>⚠️ <b>${reason}.</b></s>`,
       	`<s>🕚 <i>Орієнтовний час: ${range_date}</i></s>`,
-        `🔄 <i>ДТЕК: ${updateTimestamp}</i> / 💬 <i>Бот: ${getCurrentTime()}</i>`
+        `🔄 <i>ДТЕК: ${dtek_date}</i> / 💬 <i>Бот: ${current_date}</i>`
     	].join("\n"),
       start_date: start_date,
       end_date: end_date,
