@@ -302,7 +302,7 @@ async function run() {
   const isScheduled = checkIsScheduled(info)
   let message
 
-  if (isOutage) {
+  if (isOutage && !isScheduled) {
     message = generateOutageMessage(info)
     //await clearTGQueue()
     await sendNotification(message, lastMessage)
@@ -311,7 +311,7 @@ async function run() {
       message = generateCancelMessage(info, lastMessage)
       //await clearTGQueue()
       await sendNotification(message, lastMessage)
-      await sendCancelReplay(lastMessage)
+      //await sendCancelReplay(lastMessage)
     }
   }
 }
