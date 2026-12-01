@@ -225,7 +225,7 @@ function generateShortCancelMessage(info, lastMessage) {
       text: [
       	`<s>⚠️ <b>${reason}.</b></s>`,
       	`<s>🕚 <i>Орієнтовний час: ${range_date} .</i></s>`,
-    		`🔄 <i>ДТЕК: ${updateTimestamp}</i> / 💬 <i>Бот: ${getCurrentTime()}</i>`
+        `🔄 <i>ДТЕК: ${updateTimestamp}</i> / 💬 <i>Бот: ${getCurrentTime()}</i>`
     	].join("\n"),
       start_date: start_date,
       end_date: end_date,
