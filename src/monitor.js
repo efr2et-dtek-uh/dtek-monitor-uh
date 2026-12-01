@@ -74,6 +74,29 @@ function checkIsLastMessage(lastMessage) {
   return isLastMessage
 }
 
+function formatDateRange(start_date, end_date) {
+    const parse = str => {
+        const [time, date] = str.split(' ')
+        const [day, month, year] = date.split('.')
+        return { time, day, month, year }
+    };
+
+    const start = parse(start_date)
+    const end = parse(end_date)
+
+    if (start.day === end.day &&
+        start.month === end.month &&
+        start.year === end.year) {
+        return `${start.time} - ${end.time}`
+    }
+
+    if (start.year === end.year) {
+        return `${start.time} ${start.day}.${start.month} - ${end.time} ${end.day}.${end.month}`
+    }
+
+    return `${start.time} ${start.day}.${start.month}.${start.year} - ${end.time} ${end.day}.${end.month}.${end.year}`
+}
+
 function checkIsOutage(info) {
   console.log("🌀 Checking power outage...")
 
@@ -137,6 +160,27 @@ function generateOutageMessage(info) {
   }
 }
 
+function generateShortOutageMessage(info) {
+  console.log("🌀 Generating short outage message...")
+
+  const { sub_type, start_date, end_date } = info?.data?.[HOUSE] || {}
+  const { updateTimestamp } = info || {}
+
+  const reason = capitalize(sub_type)
+  const range_date = formatDateRange(start_date, end_date)
+
+  return {
+    text: [
+      `⚠️ <b>${reason}.</b>`,
+      `🕚 <i>Орієнтовний час: ${range_date} .</i>`,
+      `🔄 <i>ДТЕК: ${updateTimestamp}</i> / 💬 <i>Бот: ${getCurrentTime()}</i>`
+    ].join("\n"),
+    start_date: start_date,
+    end_date: end_date,
+    reason: reason
+  }
+}
+
 function generateCancelMessage(info, lastMessage) {
   console.log("🌀 Generating cancel message...")
 
@@ -158,6 +202,31 @@ function generateCancelMessage(info, lastMessage) {
         `🔄 <i>Дата оновлення інформації – ${updateTimestamp}</i>`,
         `💬 <i>Дата оновлення повідомлення – ${getCurrentTime()}</i>`
       ].join("\n"),
+      start_date: start_date,
+      end_date: end_date,
+      reason: reason
+    }
+  } else {
+     console.log("🔴 Missing last message.")
+  }
+}
+
+function generateShortCancelMessage(info, lastMessage) {
+  console.log("🌀 Generating short cancel message...")
+
+  if ( checkIsLastMessage(lastMessage) ) {
+    const { updateTimestamp } = info || {}
+    const start_date = lastMessage?.start_date
+    const end_date = lastMessage?.end_date
+    const reason = capitalize(lastMessage?.reason)
+    const range_date = formatDateRange(start_date, end_date)
+  
+    return {
+      text: [
+      	`<s>⚠️ <b>${reason}.</b></s>`,
+      	`<s>🕚 <i>Орієнтовний час: ${range_date} .</i></s>`,
+    		`🔄 <i>ДТЕК: ${updateTimestamp}</i> / 💬 <i>Бот: ${getCurrentTime()}</i>`
+    	].join("\n"),
       start_date: start_date,
       end_date: end_date,
       reason: reason
@@ -303,12 +372,12 @@ async function run() {
   let message
 
   if (isOutage && !isScheduled) {
-    message = generateOutageMessage(info)
+    message = generateShortOutageMessage(info)
     //await clearTGQueue()
     await sendNotification(message, lastMessage)
   } else {
     if (checkIsLastMessage(lastMessage) && !isOutage) {
-      message = generateCancelMessage(info, lastMessage)
+      message = generateShortCancelMessage(info, lastMessage)
       //await clearTGQueue()
       await sendNotification(message, lastMessage)
       //await sendCancelReplay(lastMessage)
