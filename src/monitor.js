@@ -172,7 +172,7 @@ function generateShortOutageMessage(info) {
   return {
     text: [
       `⚠️ <b>${reason}.</b>`,
-      `🕚 <i>Орієнтовний час: ${range_date} .</i>`,
+      `🕚 <i>Орієнтовний час: ${range_date}</i>`,
       `🔄 <i>ДТЕК: ${updateTimestamp}</i> / 💬 <i>Бот: ${getCurrentTime()}</i>`
     ].join("\n"),
     start_date: start_date,
@@ -224,7 +224,7 @@ function generateShortCancelMessage(info, lastMessage) {
     return {
       text: [
       	`<s>⚠️ <b>${reason}.</b></s>`,
-      	`<s>🕚 <i>Орієнтовний час: ${range_date} .</i></s>`,
+      	`<s>🕚 <i>Орієнтовний час: ${range_date}</i></s>`,
         `🔄 <i>ДТЕК: ${updateTimestamp}</i> / 💬 <i>Бот: ${getCurrentTime()}</i>`
     	].join("\n"),
       start_date: start_date,
