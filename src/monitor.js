@@ -402,8 +402,7 @@ async function run() {
   const isScheduled = checkIsScheduled(info)
   let message
   
-//  && !isScheduled
-  if (isOutage) {
+  if (isOutage && !isScheduled) {
     message = generateShortOutageMessage(info)
     //await clearTGQueue()
     await sendNotification(message, lastMessage)
