@@ -1,0 +1,24 @@
+
+name: Test native fetch
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-fetch:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Test DTEK fetch
+        env:
+          CITY: ${{ secrets.CITY }}
+          STREET: ${{ secrets.STREET }}
+        run: node ./test-fetch.mjs
