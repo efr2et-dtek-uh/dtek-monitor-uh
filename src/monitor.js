@@ -612,13 +612,22 @@ async function syncPowerState(state) {
 
       for (const update of data.result) {
         const post = update.channel_post || update.edited_channel_post
-        console.log(
-          "🔎 update",
-          update.update_id,
-          Object.keys(update).filter((k) => k !== "update_id").join(","),
-          "chat:", post?.chat?.id,
-          "text:", JSON.stringify(post?.text?.split("\n")[0]?.slice(0, 50))
-        )
+        //console.log(
+        //  "🔎 update",
+        //  update.update_id,
+        //  Object.keys(update).filter((k) => k !== "update_id").join(","),
+        //  "chat:", post?.chat?.id,
+        //  "text:", JSON.stringify(post?.text?.split("\n")[0]?.slice(0, 50))
+        //)
+        console.log("🔎 update", update.update_id, {
+          message_id: post?.message_id,
+          chat: post?.chat?.id,
+          text: post?.text?.split("\n")[0]?.slice(0, 50),
+          caption: post?.caption?.split("\n")[0]?.slice(0, 50),
+          photo: !!post?.photo,
+          entities: post?.entities,
+          caption_entities: post?.caption_entities,
+        })
         applyUpdate(state, update)
         state.offset = update.update_id + 1
       }
