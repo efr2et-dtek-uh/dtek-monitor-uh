@@ -8,7 +8,9 @@
     "start": "node --env-file=.env ./src/monitor.js",
     "watch": "node --env-file=.env --watch ./src/monitor.js"
   },
-  "dependencies": {},
+  "dependencies": {
+    "playwright": "^1.57.0"
+  },
   "engines": {
     "node": ">=22.15.1"
   },
