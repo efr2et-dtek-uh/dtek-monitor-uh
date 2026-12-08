@@ -1,4 +1,4 @@
-//import { chromium } from "playwright"
+import { chromium } from "playwright"
 
 import {
   TELEGRAM_BOT_TOKEN,
@@ -19,7 +19,7 @@ import {
   savePowerState,
 } from "./helpers.js"
 
-async function getInfoPlaywright() {
+async function getInfo() {
   console.log("🌀 Getting info...")
 
   const browser = await chromium.launch({ headless: true })
@@ -70,7 +70,7 @@ async function getInfoPlaywright() {
 }
 
 
-async function getInfo() {
+async function getInfoFetch() {
   console.log("🌀 Getting info...")
 
   try {
