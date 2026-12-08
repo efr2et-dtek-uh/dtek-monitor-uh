@@ -620,15 +620,18 @@ async function syncPowerState(state) {
         //  "chat:", post?.chat?.id,
         //  "text:", JSON.stringify(post?.text?.split("\n")[0]?.slice(0, 50))
         //)
-        console.log("🔎 update", update.update_id, {
-          message_id: post?.message_id,
-          chat: post?.chat?.id,
-          text: post?.text?.split("\n")[0]?.slice(0, 50),
-          caption: post?.caption?.split("\n")[0]?.slice(0, 50),
-          photo: !!post?.photo,
-          entities: post?.entities,
-          caption_entities: post?.caption_entities,
-        })
+        const content = post?.text ?? post?.caption ?? ""
+        
+        if (content.includes("Графік відключень")) {
+          console.log("📅 Schedule post:", {
+            message_id: post.message_id,
+            text: post.text,
+            caption: post.caption,
+            photo: !!post.photo,
+            entities: post.entities,
+            caption_entities: post.caption_entities,
+          })
+        }
         applyUpdate(state, update)
         state.offset = update.update_id + 1
       }
