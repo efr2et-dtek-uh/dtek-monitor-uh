@@ -91,6 +91,18 @@ async function getInfo() {
     )?.[1]
 
     if (!csrfToken) {
+      const title = html.match(/<title[^>]*>(.*?)<\/title>/i)?.[1]?.trim()
+    
+      console.error("🔎 DTEK response:", {
+        status: pageResponse.status,
+        url: pageResponse.url,
+        contentType: pageResponse.headers.get("content-type"),
+        contentLength: html.length,
+        title: title || null,
+        hasCaptcha: /captcha|cloudflare|challenge/i.test(html),
+        hasCsrfTag: /csrf-token/i.test(html),
+      })
+    
       throw Error("CSRF token not found")
     }
 
@@ -797,5 +809,8 @@ async function run() {
   // await runLegacy(info)
 }
 
-run().catch((error) => console.error(error.message))
+run().catch((error) => {
+  console.error(error.message)
+  process.exitCode = 1
+})
 
