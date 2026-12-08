@@ -101,6 +101,7 @@ async function getInfo() {
         title: title || null,
         hasCaptcha: /captcha|cloudflare|challenge/i.test(html),
         hasCsrfTag: /csrf-token/i.test(html),
+        bodyPreview: html.slice(0, 1000)
       })
     
       throw Error("CSRF token not found")
