@@ -103,16 +103,12 @@ async function getInfo() {
       console.log(`⚠️ Incapsula block, retry ${attempt + 1}/3 in ${delays[attempt] / 1000}s`)
       await new Promise(resolve => setTimeout(resolve, delays[attempt]))
     }
-
-    if (!pageResponse.ok) {
-      throw Error(`Page HTTP error: ${pageResponse.status}`)
-    }
-
-    const html = await pageResponse.text()
-
+  
     const csrfToken = html.match(
       /<meta\b(?=[^>]*\bname=["']csrf-token["'])(?=[^>]*\bcontent=["']([^"']+)["'])[^>]*>/i
     )?.[1]
+
+    
 
     if (!csrfToken) {
       const title = html.match(/<title[^>]*>(.*?)<\/title>/i)?.[1]?.trim()
