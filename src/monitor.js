@@ -75,10 +75,34 @@ async function getInfo() {
 
   try {
     // Получаем страницу ДТЭК и CSRF-токен
-    const pageResponse = await fetch(SHUTDOWNS_PAGE, {
-      redirect: "follow",
-      signal: AbortSignal.timeout(15000),
-    })
+    let pageResponse
+    let html
+  
+    const delays = [3000, 7000, 15000]
+  
+    for (let attempt = 0; attempt <= delays.length; attempt++) {
+      pageResponse = await fetch(SHUTDOWNS_PAGE, {
+        redirect: "follow",
+        signal: AbortSignal.timeout(15000),
+      })
+  
+      if (!pageResponse.ok) {
+        throw Error(`Page HTTP error: ${pageResponse.status}`)
+      }
+  
+      html = await pageResponse.text()
+  
+      if (!/_Incapsula_Resource|robots["']\s+content=["']noindex,nofollow/i.test(html)) {
+        break
+      }
+  
+      if (attempt === delays.length) {
+        throw Error("DTEK request blocked by Incapsula after 4 attempts")
+      }
+  
+      console.log(`⚠️ Incapsula block, retry ${attempt + 1}/3 in ${delays[attempt] / 1000}s`)
+      await new Promise(resolve => setTimeout(resolve, delays[attempt]))
+    }
 
     if (!pageResponse.ok) {
       throw Error(`Page HTTP error: ${pageResponse.status}`)
