@@ -835,8 +835,7 @@ async function syncPowerState(state) {
       })
 
       if (!ok) {
-        console.log("🔴 getUpdates failed:", data?.description)
-        break
+        throw new Error(`getUpdates failed: ${data?.description || "unknown error"}`)
       }
 
       if (!data.result.length) {
@@ -844,29 +843,30 @@ async function syncPowerState(state) {
         break
       }
 
-for (const update of data.result) {
-  const post = update.channel_post || update.edited_channel_post
-
-  console.log("📨 Telegram update:", {
-    update_id: update.update_id,
-    type: update.channel_post
-      ? "channel_post"
-      : update.edited_channel_post
-        ? "edited_channel_post"
-        : "other",
-    message_id: post?.message_id,
-    chat_id: post?.chat?.id,
-    target: post ? isTargetChat(post.chat) : false,
-    text: (post?.text || post?.caption || "").slice(0, 100),
-  })
-
-  applyUpdate(state, update)
-  schedule = applyScheduleUpdate(schedule, update)
-  state.offset = update.update_id + 1
-}
+      for (const update of data.result) {
+        const post = update.channel_post || update.edited_channel_post
+      
+        console.log("📨 Telegram update:", {
+          update_id: update.update_id,
+          type: update.channel_post
+            ? "channel_post"
+            : update.edited_channel_post
+              ? "edited_channel_post"
+              : "other",
+          message_id: post?.message_id,
+          chat_id: post?.chat?.id,
+          target: post ? isTargetChat(post.chat) : false,
+          text: (post?.text || post?.caption || "").slice(0, 100),
+        })
+      
+        applyUpdate(state, update)
+        schedule = applyScheduleUpdate(schedule, update)
+        state.offset = update.update_id + 1
+      }
     }
   } catch (error) {
     console.log("🔴 Sync failed:", error.message)
+    throw error
   }
 
   saveScheduleState(schedule)
