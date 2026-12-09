@@ -649,7 +649,6 @@ function renderSchedule(schedule) {
   const current = /^(\d{2}):(\d{2}) (\d{2})\.(\d{2})\.(\d{4})$/.exec(
     getCurrentTime()
   )
-  console.log("🕒 Schedule time:", getCurrentTime(), "parsed:", current)
 
   if (!current) return { text, entities }
 
@@ -697,10 +696,9 @@ function renderSchedule(schedule) {
 
       candidates.sort((a, b) => a.distance - b.distance)
       sectionDate = candidates[0].date
-      console.log("📅 Schedule section:", line, new Date(sectionDate).toISOString())
     }
-
-    const interval = /^[🔦💡]\s*(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})/.exec(
+    
+    const interval = /^[🔦💡]\s*(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})/u.exec(
       line
     )
 
@@ -726,11 +724,6 @@ function renderSchedule(schedule) {
         }
       }
 
-      console.log("⏱️ Schedule interval:", line, {
-        end: new Date(end).toISOString(),
-        now: new Date(now).toISOString(),
-        expired: end <= now,
-      })
       if (end <= now && line.length) {
         entities.push({
           type: "strikethrough",
