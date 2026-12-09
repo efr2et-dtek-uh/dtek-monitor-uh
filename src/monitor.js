@@ -739,6 +739,7 @@ function renderSchedule(schedule) {
   return { text, entities }
 }
 
+
 async function applySchedule(schedule) {
   if (!schedule?.base || !schedule.message_id) return
 
@@ -775,6 +776,9 @@ async function applySchedule(schedule) {
     saveScheduleState(schedule)
 
     console.log("🟢 Schedule message updated.")
+  } else if (data?.description?.includes("message to edit not found")) {
+    console.log("🗑️ Schedule message not found. Clearing stale state.")
+    saveScheduleState(null)
   } else {
     console.error("🪲 Schedule Telegram API error:", JSON.stringify(data, null, 2))
   }
