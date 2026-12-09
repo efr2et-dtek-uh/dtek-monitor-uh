@@ -39,7 +39,6 @@ jobs:
           HOUSE: ${{ secrets.HOUSE }}
         run: node ./src/monitor.js
 
-
       - name: Commit updated artifacts
         run: |
           git config user.name "github-actions"
@@ -59,11 +58,6 @@ jobs:
             git fetch origin main
             git rebase origin/main
             git push origin main
-          else
-            echo "No changes to commit"
-          fi
-
-            git push origin main --force-with-lease
           else
             echo "No changes to commit"
           fi
