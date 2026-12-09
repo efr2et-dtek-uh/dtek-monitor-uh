@@ -649,6 +649,7 @@ function renderSchedule(schedule) {
   const current = /^(\d{2}):(\d{2}) (\d{2})\.(\d{2})\.(\d{4})$/.exec(
     getCurrentTime()
   )
+  console.log("🕒 Schedule time:", getCurrentTime(), "parsed:", current)
 
   if (!current) return { text, entities }
 
