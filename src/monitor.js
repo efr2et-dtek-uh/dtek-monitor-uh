@@ -17,6 +17,8 @@ import {
   saveLastMessage,
   loadPowerState,
   savePowerState,
+  loadScheduleState,
+  saveScheduleState,
 } from "./helpers.js"
 
 async function getInfo() {
@@ -576,6 +578,208 @@ function isTargetChat(chat) {
   )
 }
 
+// ---------- Расписание отключений ----------
+
+function getScheduleContent(post) {
+  if (post?.text?.includes("Графік відключень")) {
+    return {
+      isCaption: false,
+      base: post.text,
+      entities: post.entities || [],
+    }
+  }
+
+  if (post?.caption?.includes("Графік відключень")) {
+    return {
+      isCaption: true,
+      base: post.caption,
+      entities: post.caption_entities || [],
+    }
+  }
+
+  return null
+}
+
+function applyScheduleUpdate(schedule, update) {
+  const post = update.channel_post || update.edited_channel_post
+
+  if (!post || !isTargetChat(post.chat)) return schedule
+
+  const content = getScheduleContent(post)
+
+  if (content) {
+    // Игнорируем собственное редактирование сообщения.
+    if (
+      schedule?.message_id === post.message_id &&
+      schedule.sentText === content.base
+    ) {
+      return schedule
+    }
+
+    console.log("📅 Schedule received:", {
+      message_id: post.message_id,
+      isCaption: content.isCaption,
+    })
+
+    return {
+      message_id: post.message_id,
+      ...content,
+      sentText: null,
+      sentEntities: null,
+    }
+  }
+
+  // Отслеживаемое сообщение отредактировали и удалили из него расписание.
+  if (
+    update.edited_channel_post &&
+    schedule?.message_id === post.message_id
+  ) {
+    console.log("🗑️ Schedule message no longer contains schedule.")
+    return null
+  }
+
+  return schedule
+}
+
+function renderSchedule(schedule) {
+  const text = schedule.base
+  const lines = text.split("\n")
+  const entities = [...(schedule.entities || [])]
+
+  const current = /^(\d{2}):(\d{2}) (\d{2})\.(\d{2})\.(\d{4})$/.exec(
+    getCurrentTime()
+  )
+
+  if (!current) return { text, entities }
+
+  const now = Date.UTC(
+    Number(current[5]),
+    Number(current[4]) - 1,
+    Number(current[3]),
+    Number(current[1]),
+    Number(current[2])
+  )
+
+  let sectionDate = null
+  let offset = 0
+
+  for (const line of lines) {
+    const header = /Світло\s+(сьогодні|завтра),\s*(\d{2})\.(\d{2})/i.exec(line)
+
+    if (header) {
+      const dayOffset = header[1].toLowerCase() === "завтра" ? 1 : 0
+
+      const expectedDate = new Date(
+        Date.UTC(
+          Number(current[5]),
+          Number(current[4]) - 1,
+          Number(current[3]) + dayOffset
+        )
+      )
+
+      const day = Number(header[2])
+      const month = Number(header[3])
+
+      // Подбираем год по ближайшей дате к сегодняшнему/завтрашнему дню.
+      const candidates = [-1, 0, 1].map(year => {
+        const date = Date.UTC(
+          expectedDate.getUTCFullYear() + year,
+          month - 1,
+          day
+        )
+
+        return {
+          date,
+          distance: Math.abs(date - expectedDate.getTime()),
+        }
+      })
+
+      candidates.sort((a, b) => a.distance - b.distance)
+      sectionDate = candidates[0].date
+    }
+
+    const interval = /^[🔦💡]\s*(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})/.exec(
+      line
+    )
+
+    if (sectionDate !== null && interval) {
+      const startHour = Number(interval[1])
+      const startMinute = Number(interval[2])
+      const endHour = Number(interval[3])
+      const endMinute = Number(interval[4])
+
+      const start = sectionDate +
+        (startHour * 60 + startMinute) * 60000
+
+      let end
+
+      if (endHour === 24 && endMinute === 0) {
+        end = sectionDate + 86400000
+      } else {
+        end = sectionDate +
+          (endHour * 60 + endMinute) * 60000
+
+        if (end <= start) {
+          end += 86400000
+        }
+      }
+
+      if (end <= now && line.length) {
+        entities.push({
+          type: "strikethrough",
+          offset,
+          length: line.length,
+        })
+      }
+    }
+
+    offset += line.length + 1
+  }
+
+  return { text, entities }
+}
+
+async function applySchedule(schedule) {
+  if (!schedule?.base || !schedule.message_id) return
+
+  const { text, entities } = renderSchedule(schedule)
+
+  // Не редактируем сообщение, если текст и форматирование не изменились.
+  if (
+    text === schedule.sentText &&
+    JSON.stringify(entities) === JSON.stringify(schedule.sentEntities)
+  ) {
+    return
+  }
+
+  const method = schedule.isCaption
+    ? "editMessageCaption"
+    : "editMessageText"
+
+  const params = {
+    chat_id: TELEGRAM_CHAT_ID,
+    message_id: schedule.message_id,
+    ...(schedule.isCaption
+      ? { caption: text, caption_entities: entities }
+      : { text, entities }),
+  }
+
+  console.log("🌀 Updating schedule message...")
+
+  const { ok, data } = await tg(method, params)
+
+  if (ok || data?.description?.includes("message is not modified")) {
+    schedule.sentText = text
+    schedule.sentEntities = entities
+
+    saveScheduleState(schedule)
+
+    console.log("🟢 Schedule message updated.")
+  } else {
+    console.error("🪲 Schedule Telegram API error:", JSON.stringify(data, null, 2))
+  }
+}
+
 // ---------- Состояние света по сообщениям канала ----------
 // Учитываем только посты, начинающиеся с эмоджи (🔴 или 🟢) + фраза 
 // (апостроф в «з'явилося» бывает разный: ' ’ ʼ `). Остальные игнорируются.
@@ -614,6 +818,9 @@ function applyUpdate(state, update) {
 
 async function syncPowerState(state) {
   console.log("🌀 Syncing power state from channel...")
+
+  let schedule = loadScheduleState()
+
   try {
     while (true) {
       const { ok, data } = await tg("getUpdates", {
@@ -622,47 +829,34 @@ async function syncPowerState(state) {
         timeout: 0,
         allowed_updates: ["channel_post", "edited_channel_post"],
       })
+
       if (!ok) {
         console.log("🔴 getUpdates failed:", data?.description)
         break
       }
+
       if (!data.result.length) {
         console.log(`ℹ️ getUpdates: пусто (offset=${state.offset})`)
         break
       }
 
       for (const update of data.result) {
-        const post = update.channel_post || update.edited_channel_post
-        //console.log(
-        //  "🔎 update",
-        //  update.update_id,
-        //  Object.keys(update).filter((k) => k !== "update_id").join(","),
-        //  "chat:", post?.chat?.id,
-        //  "text:", JSON.stringify(post?.text?.split("\n")[0]?.slice(0, 50))
-        //)
-        const content = post?.text ?? post?.caption ?? ""
-        
-        if (content.includes("Графік відключень")) {
-          console.log("📅 Schedule post:", {
-            message_id: post.message_id,
-            text: post.text,
-            caption: post.caption,
-            photo: !!post.photo,
-            entities: post.entities,
-            caption_entities: post.caption_entities,
-          })
-        }
         applyUpdate(state, update)
+        schedule = applyScheduleUpdate(schedule, update)
+
         state.offset = update.update_id + 1
       }
     }
   } catch (error) {
     console.log("🔴 Sync failed:", error.message)
   }
+
+  saveScheduleState(schedule)
+
   console.log(`🔎 Power state: ${state.power ?? "unknown"}`)
+
   return state
 }
-
 
 // ---------- Строка про работы внутри сообщения «Світло зникло» ----------
 const WORK_LINE_RE = /^⚠️.*\(\d{2}:\d{2}\)\s*$/
@@ -808,6 +1002,8 @@ async function runPowerFlow(info) {
   if (!TELEGRAM_CHAT_ID) throw Error("❌ Missing telegram chat id.")
 
   const state = await syncPowerState(loadPowerState())
+  
+  await applySchedule(loadScheduleState())
 
   const hasWork = checkIsOutage(info) && !checkIsScheduled(info)
   const now = getCurrentTime()
