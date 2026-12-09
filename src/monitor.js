@@ -602,16 +602,6 @@ function getScheduleContent(post) {
 
 function applyScheduleUpdate(schedule, update) {
   const post = update.channel_post || update.edited_channel_post
-  
-  console.log("📨 Channel post:", {
-    chat_id: post?.chat?.id,
-    chat_title: post?.chat?.title,
-    message_id: post?.message_id,
-    hasText: !!post?.text,
-    hasCaption: !!post?.caption,
-    target: post ? isTargetChat(post.chat) : false,
-    heading: post?.text?.slice(0, 50) || post?.caption?.slice(0, 50),
-  })
 
   if (!post || !isTargetChat(post.chat)) return schedule
 
