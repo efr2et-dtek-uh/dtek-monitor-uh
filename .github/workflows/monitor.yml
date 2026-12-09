@@ -27,18 +27,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          npm install
+          npm ci
           npx playwright install chromium --with-deps
-          
-      - name: Commit package-lock
-        run: |
-          if ! git diff --quiet -- package-lock.json; then
-            git config user.name "github-actions"
-            git config user.email "github-actions@github.com"
-            git add package-lock.json
-            git commit -m "chore: update package-lock"
-            git push origin main
-          fi
 
       - name: Run monitoring script
         env:
