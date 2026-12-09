@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 
-import { LAST_MESSAGE_FILE, POWER_STATE_FILE } from "./constants.js"
+import { LAST_MESSAGE_FILE, POWER_STATE_FILE, SCHEDULE_STATE_FILE } from "./constants.js"
 
 export function capitalize(str) {
   if (typeof str !== "string") return ""
@@ -84,4 +84,25 @@ export function loadPowerState() {
 export function savePowerState(state) {
   fs.mkdirSync(path.dirname(POWER_STATE_FILE), { recursive: true })
   fs.writeFileSync(POWER_STATE_FILE, JSON.stringify(state))
+}
+
+// ---- состояние расписания ----
+export function loadScheduleState() {
+  if (!fs.existsSync(SCHEDULE_STATE_FILE)) return null
+
+  try {
+    return JSON.parse(fs.readFileSync(SCHEDULE_STATE_FILE, "utf8"))
+  } catch {
+    return null
+  }
+}
+
+export function saveScheduleState(state) {
+  if (!state) {
+    fs.rmSync(SCHEDULE_STATE_FILE, { force: true })
+    return
+  }
+
+  fs.mkdirSync(path.dirname(SCHEDULE_STATE_FILE), { recursive: true })
+  fs.writeFileSync(SCHEDULE_STATE_FILE, JSON.stringify(state))
 }
