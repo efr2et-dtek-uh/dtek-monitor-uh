@@ -39,15 +39,24 @@ jobs:
           HOUSE: ${{ secrets.HOUSE }}
         run: node ./src/monitor.js
 
-      
       - name: Commit updated artifacts
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
 
-          git add artifacts/
+          for attempt in 1 2 3; do
+            echo "🔄 Push attempt $attempt/3"
 
-          if ! git diff --cached --quiet; then
+            git fetch --force origin main
+            git reset --mixed origin/main
+
+            git add artifacts/
+
+            if git diff --cached --quiet; then
+              echo "No changes to commit"
+              exit 0
+            fi
+
             LAST_COMMIT_MSG=$(git log -1 --pretty=%B || echo "")
 
             if [ "$LAST_COMMIT_MSG" = "chore: update artifacts" ]; then
@@ -56,9 +65,14 @@ jobs:
               git commit -m "chore: update artifacts"
             fi
 
-            git push origin main --force-with-lease
-          else
-            echo "No changes to commit"
-          fi
+            if git push origin HEAD:main --force-with-lease; then
+              echo "✅ Push successful"
+              exit 0
+            fi
 
+            echo "⚠️ Push failed, retrying..."
+            sleep 2
+          done
 
+          echo "❌ Push failed after 3 attempts"
+          exit 1
