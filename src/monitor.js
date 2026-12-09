@@ -29,7 +29,8 @@ async function getInfo() {
 
   try {
     await browserPage.goto(SHUTDOWNS_PAGE, {
-      waitUntil: "load",
+      waitUntil: "domcontentloaded",
+      timeout: 60000
     })
 
     const csrfTokenTag = await browserPage.waitForSelector(
