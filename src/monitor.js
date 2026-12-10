@@ -846,7 +846,7 @@ async function syncPowerState(state) {
 
       for (const update of data.result) {
         const post = update.channel_post || update.edited_channel_post
-      
+      /**
         console.log("📨 Telegram update:", {
           update_id: update.update_id,
           type: update.channel_post
@@ -859,7 +859,9 @@ async function syncPowerState(state) {
           target: post ? isTargetChat(post.chat) : false,
           text: (post?.text || post?.caption || "").slice(0, 100),
         })
-      
+      **/
+        console.log(`📨 Получено обновление Telegram: ${update.update_id}`)
+        
         applyUpdate(state, update)
         schedule = applyScheduleUpdate(schedule, update)
         state.offset = update.update_id + 1
