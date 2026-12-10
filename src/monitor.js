@@ -940,7 +940,7 @@ function renderOffMessage(off, work) {
     : ""
 
   const forecast = rangeDate
-    ? `. Орієнтовно до ${rangeDate}.`
+    ? ` до ${rangeDate}.`
     : ""
 
   const line = `⚠️ ${work.reason}${forecast} (${work.updated})`
