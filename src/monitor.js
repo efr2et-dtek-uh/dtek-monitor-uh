@@ -35,7 +35,10 @@ async function getInfo() {
 
     const csrfTokenTag = await browserPage.waitForSelector(
       'meta[name="csrf-token"]',
-      { state: "attached" }
+      { 
+        state: "attached",
+        timeout: 60000
+      }
     )
     const csrfToken = await csrfTokenTag.getAttribute("content")
 
