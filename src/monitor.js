@@ -831,12 +831,34 @@ async function syncPowerState(state) {
 
   try {
     while (true) {
-      const { ok, data } = await tg("getUpdates", {
-        offset: state.offset || undefined,
-        limit: 100,
-        timeout: 0,
-        allowed_updates: ["channel_post", "edited_channel_post"],
-      })
+      let response
+      let lastError
+
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          response = await tg("getUpdates", {
+            offset: state.offset || undefined,
+            limit: 100,
+            timeout: 0,
+            allowed_updates: ["channel_post", "edited_channel_post"],
+          })
+          lastError = null
+          break
+        } catch (error) {
+          lastError = error
+          console.log(`⚠️ Telegram fetch failed (${attempt}/3): ${error.message}`)
+
+          if (attempt < 3) {
+            await new Promise(resolve => setTimeout(resolve, 5000))
+          }
+        }
+      }
+
+      if (lastError) {
+        throw lastError
+      }
+
+      const { ok, data } = response
 
       if (!ok) {
         throw new Error(`getUpdates failed: ${data?.description || "unknown error"}`)
