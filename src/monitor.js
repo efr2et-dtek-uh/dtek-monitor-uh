@@ -33,13 +33,27 @@ async function getInfo() {
       timeout: 60000
     })
 
-    const csrfTokenTag = await browserPage.waitForSelector(
-      'meta[name="csrf-token"]',
-      { 
-        state: "attached",
-        timeout: 60000
-      }
-    )
+    let csrfTokenTag
+    try {
+      csrfTokenTag = await browserPage.waitForSelector(
+        'meta[name="csrf-token"]',
+        {
+          state: "attached",
+          timeout: 60000,
+        }
+      )
+    } catch (error) {
+      console.log("🔴 DTEK page diagnostics:", {
+        url: browserPage.url(),
+        title: await browserPage.title().catch(() => "unknown"),
+        status: browserPage.url() === SHUTDOWNS_PAGE
+          ? "check page content"
+          : "redirected",
+        body: (await browserPage.locator("body")
+          .innerText().catch(() => "")).slice(0, 1000),
+      })
+      throw error
+    }
     const csrfToken = await csrfTokenTag.getAttribute("content")
 
     const info = await browserPage.evaluate(
